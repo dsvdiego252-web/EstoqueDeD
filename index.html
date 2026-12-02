@@ -925,6 +925,7 @@
         <select id="sai-canal">
           <option value="">Selecione</option>
           <option>Shopee</option>
+          <option>TikTok</option>
           <option>Loja Física</option>
           <option>WhatsApp</option>
           <option>Instagram</option>
@@ -1071,6 +1072,7 @@
         <select id="dev-canal">
           <option value="">Selecione</option>
           <option>Shopee</option>
+          <option>TikTok</option>
           <option>Loja Física</option>
           <option>WhatsApp</option>
           <option>Instagram</option>
@@ -1200,6 +1202,7 @@
         <select id="calc-canal">
           <option value="">Selecione</option>
           <option>Shopee</option>
+          <option>TikTok</option>
           <option>Loja Física</option>
           <option>WhatsApp</option>
           <option>Instagram</option>
@@ -1506,7 +1509,7 @@
         <label>Canal de Vendas</label>
         <select id="edit-canal">
           <option value="">Selecione</option>
-          <option>Shopee</option><option>Loja Física</option>
+          <option>Shopee</option><option>TikTok</option><option>Loja Física</option>
           <option>WhatsApp</option><option>Instagram</option>
           <option>Mercado Livre</option><option>Outro</option>
         </select>
@@ -1762,6 +1765,15 @@ function hoje() { return new Date().toISOString().split('T')[0]; }
 function fmtData(d) { if(!d) return '—'; const [y,m,dd]=d.split('-'); return `${dd}/${m}/${y}`; }
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// taxa cobrada pelo canal de venda: { pct: fração sobre a receita (0.20 = 20%), fixa: valor
+// fixo em R$, label: texto pra mostrar no painel de lucro/calculadora } — fonte única usada em
+// todo lugar que calcula a taxa de canal, pra não desalinhar os valores entre as telas.
+function infoTaxaCanal(canal) {
+  if (canal === 'Shopee') return { pct: 0.20, fixa: 4.5, label: '20% + R$ 4,50' };
+  if (canal === 'TikTok') return { pct: 0.16, fixa: 4.0, label: '10% comissão + 6% frete grátis + R$ 4,00' };
+  return { pct: 0, fixa: 0, label: '' };
 }
 
 // custo da camisa: sempre o valor pago na entrada mais recente daquele modelo/cor/tamanho
@@ -2557,8 +2569,8 @@ function renderRelatorio() {
       // uma só por venda, ratea entre as peças da mesma venda
       const custoCamisa  = custoMedioPonderado(m.modelo, m.cor, m.tamanho);
       const custosExtras = (custos.dtf||0) + (custos.outros||0) + (custos.outros2||0) + (custos.embalagem||0)/m.qtd;
-      let taxaCanal = 0;
-      if (m.canal === 'Shopee') taxaCanal = receita * 0.20 + 4.5;
+      const infoTaxa = infoTaxaCanal(m.canal);
+      const taxaCanal = receita * infoTaxa.pct + infoTaxa.fixa;
       const custoTotal = (custoCamisa + custosExtras + taxaCanal) * m.qtd;
       custoCell = `<span class="custo-cell" tabindex="0" data-custo-camisa="${(custoCamisa*m.qtd).toFixed(2)}" data-custo-extras="${(custosExtras*m.qtd).toFixed(2)}" data-custo-taxa="${(taxaCanal*m.qtd).toFixed(2)}">${fmt(custoTotal)}</span>`;
     } else {
@@ -3091,9 +3103,9 @@ function calcularLucroLiq() {
   const receitaLiq = preco - desconto;
 
   // taxa canal
-  let taxa = 0;
-  let taxaFixa = 0;
-  if(canal === 'Shopee') { taxa = receitaLiq * 0.20; taxaFixa = 4.5; }
+  const infoTaxa = infoTaxaCanal(canal);
+  const taxa = receitaLiq * infoTaxa.pct;
+  const taxaFixa = infoTaxa.fixa;
 
   const lucro = receitaLiq - custoCamisa - custosExtras - taxa - taxaFixa;
 
@@ -3120,9 +3132,9 @@ function calcularLucroLiq() {
 
   const llTaxaLabel = document.getElementById('ll-taxa-label');
   const llTaxa      = document.getElementById('ll-taxa');
-  if(canal === 'Shopee') {
+  if(infoTaxa.pct || infoTaxa.fixa) {
     llTaxaLabel.style.display = '';
-    llTaxa.textContent = `- ${fmt(taxa + taxaFixa)} (20% + R$ 4,50)`;
+    llTaxa.textContent = `- ${fmt(taxa + taxaFixa)} (${infoTaxa.label})`;
   } else {
     llTaxaLabel.style.display = 'none';
   }
@@ -3484,8 +3496,8 @@ document.getElementById('btn-salvar-edit').addEventListener('click', ()=>{
   const custoCamisa  = custoMedioPonderado(modelo, cor, tamanho);
   const custosExtras = (custos.dtf||0)+(custos.outros||0)+(custos.outros2||0)+(custos.embalagem||0)/qtd;
   const receitaLiq   = preco - desconto;
-  let taxa=0, taxaFixa=0;
-  if(canal==='Shopee'){ taxa=receitaLiq*0.20; taxaFixa=4.5; }
+  const infoTaxaEdit = infoTaxaCanal(canal);
+  const taxa = receitaLiq * infoTaxaEdit.pct, taxaFixa = infoTaxaEdit.fixa;
   const lucroLiq = receitaLiq - custoCamisa - custosExtras - taxa - taxaFixa;
 
   // mantém campos que o formulário não edita (criadoEm, seq, devolucao)
@@ -3685,17 +3697,12 @@ function calcCustoTotalCalc() {
   const outros = parseFloat(document.getElementById('calc-outros').value) || 0;
   return camisa + dtf + emb + outros;
 }
-function calcTaxaCanalInfo(canal) {
-  // { pct: fração (0.20 = 20%), fixa: valor fixo em R$ } — só Shopee cobra, igual na venda
-  if (canal === 'Shopee') return { pct: 0.20, fixa: 4.5 };
-  return { pct: 0, fixa: 0 };
-}
 function round2(n) { return Math.round((n + Number.EPSILON) * 100) / 100; }
 
 function recalcCalculadora() {
   const custoTotal = calcCustoTotalCalc();
   const canal = document.getElementById('calc-canal').value;
-  const taxaInfo = calcTaxaCanalInfo(canal);
+  const taxaInfo = infoTaxaCanal(canal);
   const ativo = document.activeElement ? document.activeElement.id : null;
 
   let markup      = parseFloat(document.getElementById('calc-markup').value) || 0;
@@ -3732,7 +3739,7 @@ function recalcCalculadora() {
 
   document.getElementById('calc-custo-total').textContent = fmt(custoTotal);
   const elTaxa = document.getElementById('calc-taxa-canal');
-  elTaxa.textContent = canal === 'Shopee' ? `${fmt(taxaValor)} (20% + R$ 4,50)` : fmt(0);
+  elTaxa.textContent = (taxaInfo.pct || taxaInfo.fixa) ? `${fmt(taxaValor)} (${taxaInfo.label})` : fmt(0);
 
   const inLucro = document.getElementById('calc-lucro');
   inLucro.style.color = lucro >= 0 ? 'var(--success)' : 'var(--danger)';

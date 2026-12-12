@@ -1040,11 +1040,11 @@
     <div class="table-scroll">
     <table>
       <thead><tr>
-        <th>Data</th><th>Peça</th><th>Estampa</th><th>Canal</th><th>Cliente</th><th>Estado</th>
+        <th>Data</th><th>Peça</th><th>Fornecedor</th><th>Estampa</th><th>Canal</th><th>Cliente</th><th>Estado</th>
         <th>Qtd</th><th>Preço Unit.</th><th>Desconto</th><th>Total</th><th>Lucro Líq.</th><th>% L.Líq.</th><th>Obs.</th><th></th>
       </tr></thead>
       <tbody id="tbody-saidas">
-        <tr><td colspan="14" class="empty">Nenhuma venda registrada.</td></tr>
+        <tr><td colspan="15" class="empty">Nenhuma venda registrada.</td></tr>
       </tbody>
     </table>
     </div>
@@ -1468,6 +1468,12 @@
         <div class="chart-card-sub">Peças vendidas por tamanho, no período</div>
         <div id="chart-top-tamanhos"></div>
       </div>
+
+      <div class="chart-card">
+        <div class="chart-card-title">Top Fornecedores</div>
+        <div class="chart-card-sub">Peças vendidas por fornecedor da entrada, no período</div>
+        <div id="chart-top-fornecedores"></div>
+      </div>
     </div>
 
     <div class="section-title" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
@@ -1784,6 +1790,15 @@ function custoMedioPonderado(modelo, cor, tamanho) {
   if (!ents.length) return 0;
   const maisRecente = ents.reduce((a,b) => b.data >= a.data ? b : a);
   return Number(maisRecente.custo) || 0;
+}
+
+// fornecedor da camisa: mesmo critério do custo — o fornecedor da entrada mais recente
+// daquele modelo/cor/tamanho (de onde veio a peça que está em estoque/foi vendida)
+function fornecedorDoProduto(modelo, cor, tamanho) {
+  const ents = entradas.filter(e=>e.modelo===modelo && e.cor===cor && e.tamanho===tamanho);
+  if (!ents.length) return '';
+  const maisRecente = ents.reduce((a,b) => b.data >= a.data ? b : a);
+  return maisRecente.fornecedor || '';
 }
 
 // ── DATA INIT ────────────────────────────────────────────
@@ -2328,7 +2343,7 @@ function renderAjustes() {
 // ── RENDER TABELA SAIDAS ─────────────────────────────────
 function renderSaidas() {
   const tb = document.getElementById('tbody-saidas');
-  if(!saidas.length){ tb.innerHTML='<tr><td colspan="14" class="empty">Nenhuma venda registrada.</td></tr>'; return; }
+  if(!saidas.length){ tb.innerHTML='<tr><td colspan="15" class="empty">Nenhuma venda registrada.</td></tr>'; return; }
   tb.innerHTML = [...saidas].reverse().map((s,i)=>{
     const idx = saidas.length-1-i;
     const desc  = s.desconto||0;
@@ -2341,6 +2356,7 @@ function renderSaidas() {
     return `<tr>
       <td>${fmtData(s.data)}</td>
       <td style="font-size:12px">${esc(s.modelo)} · ${esc(s.cor)} · ${esc(s.tamanho)}</td>
+      <td>${esc(fornecedorDoProduto(s.modelo,s.cor,s.tamanho))||'—'}</td>
       <td>${esc(s.estampa)||'—'}</td>
       <td>${esc(s.canal)||'—'}</td>
       <td>${esc(s.cliente)||'—'}</td>
@@ -2490,7 +2506,10 @@ function renderRelatorio() {
   }
   const ents = entradas.filter(e=>pass(e.data));
   // venda devolvida não conta como vendida (totais, lucro, rankings, gráficos e movimentações)
-  const sais = saidas.filter(s=>!s.devolucao && pass(s.data));
+  // cada venda ganha o fornecedor da peça (o mesmo usado no custo: entrada mais recente daquele
+  // modelo/cor/tamanho), pra dar pra filtrar/rankear vendas por fornecedor
+  const sais = saidas.filter(s=>!s.devolucao && pass(s.data))
+    .map(s => ({...s, fornecedor: fornecedorDoProduto(s.modelo, s.cor, s.tamanho)}));
   const totalComprado  = ents.reduce((a,b)=>a+b.custo*b.qtd,0);
   const totalVendido   = sais.reduce((a,b)=>a+(b.preco-(b.desconto||0))*b.qtd,0);
   const totalLucroLiq  = sais.reduce((a,b)=>a+(b.lucroLiq||0)*b.qtd,0);
@@ -2524,6 +2543,7 @@ function renderRelatorio() {
   renderRankingChart('chart-top-estampas', saisPara('estampa'), 'estampa', { icon:'🎨', vazioRotulo:'Sem estampa' });
   renderRankingChart('chart-top-cores', saisPara('cor'), 'cor', { icon:'🎨' });
   renderRankingChart('chart-top-tamanhos', saisPara('tamanho'), 'tamanho', { icon:'📏' });
+  renderRankingChart('chart-top-fornecedores', saisPara('fornecedor'), 'fornecedor', { icon:'🏭', vazioRotulo:'Sem fornecedor' });
   renderRankingChart('chart-top-estados', saisPara('estado'), 'estado', { icon:'📍', vazioRotulo:'Sem estado' });
   renderRankingChart('chart-top-clientes', saisPara('cliente'), 'cliente', { icon:'🧑', vazioRotulo:'Sem cliente' });
 
@@ -2773,7 +2793,7 @@ function attachRankTooltips(container) {
 }
 
 // clica num item do ranking TOP → filtra a tabela de Movimentações por ele (clicar de novo remove o filtro)
-const CAMPO_LABEL = { modelo: 'Modelo', estampa: 'Estampa', cor: 'Cor', tamanho: 'Tamanho', estado: 'Estado', cliente: 'Cliente' };
+const CAMPO_LABEL = { modelo: 'Modelo', estampa: 'Estampa', cor: 'Cor', tamanho: 'Tamanho', estado: 'Estado', cliente: 'Cliente', fornecedor: 'Fornecedor' };
 function aplicarFiltroRank(campo, valor, label) {
   if (rankFiltro && rankFiltro.campo === campo && rankFiltro.valor === valor) {
     rankFiltro = null;

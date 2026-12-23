@@ -8,8 +8,9 @@ const fs=require('node:fs');
  const {servico}=await import('../lib/servico.js');
  const browser=await chromium.launch({channel:'chrome',headless:true});
  try{
- for(const width of [390,1280]){
+ for(const somente of [false,true])for(const width of [390,1280]){
   const p=await browser.newPage({viewport:{width,height:940},locale:'pt-BR',serviceWorkers:'block'});
+  const acoes=[];
   const errors=[];p.on('pageerror',e=>{console.error(e);errors.push(e.message)});
   p.setDefaultTimeout(5000);
   const db=banco(),lista=[pedido()];
@@ -43,7 +44,8 @@ const fs=require('node:fs');
    }
    if(u.pathname==='/api/shopee'){
     try{
-     if(a==='config')return route.fulfill({json:{modo:'sandbox'}});
+     acoes.push(a);
+     if(a==='config'||(somente&&a==='painel'))return route.fulfill({json:{modo:'sandbox',somenteEstoque:somente}});
      if(a==='painel')return route.fulfill({json:await s.painel()});
      if(a==='sincronizar')return route.fulfill({json:{mais:false}});
      await s.operar(a,req.postDataJSON());
@@ -56,6 +58,14 @@ const fs=require('node:fs');
    return route.fulfill({status:204});
   });
   await p.goto('https://estoque.example/#pendentes');
+  if(somente){
+    await p.waitForSelector('#sh-lista:visible');
+    assert.match(await p.innerText('#sh-lista'),/dados fictícios/);
+    assert.equal(await p.isVisible('#sh-connect'),false);
+    assert.equal(await p.isVisible('#sh-sync'),false);
+    assert.deepEqual(acoes,['config','painel']);
+    assert.deepEqual(errors,[]);console.log('Teste isolado OK',width);await p.close();continue;
+  }
   await p.waitForSelector('[data-sh="vincular"]');
   const btn=p.locator('[data-sh=aceitar]');
   assert.ok(await btn.isDisabled());

@@ -1833,7 +1833,7 @@ async function iniciarSync(){
     }
     login.hidden=true;
     try{
-      const {modo}=await chamar('painel');
+      const {modo,somenteEstoque}=await chamar('painel');
       if(!['sandbox','live'].includes(modo))throw new Error('Ambiente desconhecido.');
       DOC_REF=doc(db,'estoque',modo==='live'?'dados':'testeShopee');
       porId('dd-ambiente').textContent=modo==='sandbox'?'TESTE · ESTOQUE SEPARADO':'';
@@ -1847,7 +1847,15 @@ async function iniciarSync(){
         _carregado=true;
         porId('loading-overlay').style.display='none';
         renderAll();
-        if(primeira){renderCustos();configurarFila()}
+        if(primeira){
+          renderCustos();
+          if(somenteEstoque){
+            porId('sh-state').textContent='Shopee desligada neste teste';
+            porId('sh-lista').textContent='Teste o login, as entradas e as vendas manuais com dados fictícios. Nenhum pedido será importado.';
+            document.querySelector('#tab-pendentes .sh-note').hidden=true;
+            if(location.hash==='#pendentes')document.querySelector('[data-tab="pendentes"]').click();
+          }else configurarFila();
+        }
       },()=>{
         _carregado=false;
         porId('loading-overlay').style.display='flex';erro.textContent='Acesso ao estoque indisponível. Confira as regras do Firestore.';login.hidden=false;

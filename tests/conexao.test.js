@@ -6,6 +6,25 @@ import {banco,pedido,config} from './fake.js';
 
 const env={SHOPEE_MODE:'sandbox',SHOPEE_PARTNER_ID:'1',SHOPEE_SHOP_ID:'55',SHOPEE_PARTNER_KEY:'fake',
  SHOPEE_ORIGIN:'https://teste.example',TOKEN_KEY:'02'.repeat(32),ESTOQUE_UID:'op',FIREBASE_ADMIN_JSON:'{}'};
+test('teste de login fica isolado da produção, do servidor de dados e da Shopee',async()=>{
+  const c={ESTOQUE_SOMENTE:'1',VERCEL_ENV:'preview',SHOPEE_MODE:'sandbox',
+    SHOPEE_ORIGIN:'https://teste.example',ESTOQUE_UID:'operador'};
+  const auth={verifyIdToken:async t=>{if(t==='invalido')throw Error();return {uid:t}}};
+  const pedir=(a,modo=c,user='operador',origin=c.SHOPEE_ORIGIN)=>handle(new Request(
+    c.SHOPEE_ORIGIN+'/api/shopee?action='+a,{method:'POST',
+      headers:{origin,authorization:'Bearer '+user}}),modo,async()=>({auth}));
+  for(const acao of ['config','painel']){
+    assert.deepEqual(await (await pedir(acao)).json(),{modo:'sandbox',somenteEstoque:true});
+    for(const alteracao of [{VERCEL_ENV:'production'},{SHOPEE_MODE:'live'},
+      {ESTOQUE_UID:''},{ESTOQUE_SOMENTE:''},{SHOPEE_ORIGIN:'https://outro.example'}])
+      assert.equal((await pedir(acao,{...c,...alteracao})).status,409);
+  }
+  for(const acao of ['aceitar','conectar','callback','cron','push','sincronizar','vincular'])
+    assert.equal((await pedir(acao)).status,403);
+  for(const user of ['invalido','outraConta'])
+    assert.equal((await pedir('painel',c,user)).status,403);
+  assert.equal((await pedir('painel',c,'operador','https://outro.example')).status,403);
+});
 test('conectar, validar estado e loja, renovar tokens e processar push sem gravar venda',async t=>{
   const db=banco(),c=configurar(env), runtime=async()=>({db,auth:{verifyIdToken:async tok=>({uid:tok})}});
   const send=(url,params)=>handle(new Request(url,params),env,runtime);

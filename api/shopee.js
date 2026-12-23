@@ -5,9 +5,15 @@ import { servico } from '../lib/servico.js';
 const headers={'Cache-Control':'no-store, private','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
 const json=(data,status=200,h={})=>Response.json(data,{status,headers:{...headers,...h}});
 let runtime;
-async function iniciar(){
+async function iniciar(somenteEstoque){
   const {initializeApp,cert}=await import('firebase-admin/app');
   const {getAuth}=await import('firebase-admin/auth');
+  // O teste de login só verifica a assinatura e o projeto do ID token.
+  // Nenhuma credencial de serviço ou conexão administrativa com o banco.
+  if(somenteEstoque){
+    const app=initializeApp({projectId:'dd-personalizacoes'},'teste-login');
+    return {auth:getAuth(app)};
+  }
   const {getFirestore}=await import('firebase-admin/firestore');
   const conta=JSON.parse(process.env.FIREBASE_ADMIN_JSON);
   exigir(conta.project_id==='dd-personalizacoes','Projeto Firebase incorreto.');
@@ -15,11 +21,19 @@ async function iniciar(){
   return {db:getFirestore(app),auth:getAuth(app)};
 }
 const cookie=(s,duracao)=>'__Host-shopee='+s+'; Max-Age='+duracao+'; Path=/; HttpOnly; Secure; SameSite=Lax';
-export async function handle(req,env=process.env,obter=()=>runtime??=iniciar()){
+export async function handle(req,env=process.env,obter=()=>runtime??=iniciar(env.ESTOQUE_SOMENTE==='1')){
   try{
     const u=new URL(req.url),q=u.searchParams,a=q.get('action')||'';
-    const c=configurar(env);
-    if(a==='config')return json({modo:c.mode});
+    // Opção explícita e exclusiva da prévia. Não usar como fallback se faltar uma chave.
+    const somente=env.ESTOQUE_SOMENTE==='1';
+    if(somente){
+      exigir(env.VERCEL_ENV==='preview'&&env.SHOPEE_MODE==='sandbox'&&
+        env.ESTOQUE_UID?.trim()&&env.SHOPEE_ORIGIN===u.origin&&u.protocol==='https:',
+        'Confira o ambiente de teste e a conta autorizada.');
+      if(a!=='config'&&a!=='painel')return json({erro:'Shopee desativada neste teste.'},403);
+    }
+    const c=somente?{mode:'sandbox',uid:env.ESTOQUE_UID,origin:env.SHOPEE_ORIGIN}:configurar(env);
+    if(a==='config')return json({modo:c.mode,somenteEstoque:somente});
     if(a==='push'){
       if(req.method!=='POST')return json({},405);
       const raw=await req.text();
@@ -57,8 +71,9 @@ export async function handle(req,env=process.env,obter=()=>runtime??=iniciar()){
     const bearer=req.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1];
     if(!bearer)return json({erro:'Entre com a conta autorizada.'},401);
     const {db,auth}=await obter();
-    const usuario=await auth.verifyIdToken(bearer,true).catch(()=>null);
+    const usuario=await auth.verifyIdToken(bearer,!somente).catch(()=>null);
     if(usuario?.uid!==c.uid)return json({erro:'Conta sem acesso à D&D.'},403);
+    if(somente)return json({modo:'sandbox',somenteEstoque:true});
     const s=servico(db,c);
     const raw=await req.text();
     exigir(raw.length<65536,'Envio muito grande.');

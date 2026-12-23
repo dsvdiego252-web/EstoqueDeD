@@ -20,6 +20,13 @@ Esta ramificação está em validação. A loja permanece no sistema publicado a
 - Na virada, feche as instâncias do app antigo, confira o backup e publique o cliente com as regras de revisão e login de forma coordenada. Atualize atalhos e abas antes de voltar a lançar. Um cliente antigo não deve gravar sobre a revisão nova. A regra só permite salvar a próxima revisão do estoque. Após conflito, recarregue e confira o estado mais recente antes de refazer um lançamento.
 - Nunca exponha a conta de serviço, a senha do operador, tokens ou a Partner Key no HTML, em tickets, no Git ou nas imagens para análise.
 
+### Validar o login antes da Shopee
+
+1. Confira no Firebase se o usuário de teste pertence ao projeto dd-personalizacoes. Restrinja o documento de teste ao UID escolhido e remova acessos públicos que atinjam a fila e os documentos de teste. Valide as regras antes de salvar dados.
+2. Exclusivamente em Preview, na ramificação codex/shopee-pendentes, configure ESTOQUE_SOMENTE=1, ESTOQUE_UID, SHOPEE_MODE=sandbox e SHOPEE_ORIGIN com o domínio HTTPS da prévia. Atualize a implantação de teste.
+3. Entre na prévia com o usuário autorizado. Confira o aviso de estoque separado e use somente dados fictícios. O servidor valida o ID token pelo projeto e UID sem chave administrativa. Nesta etapa, a verificação não consulta revogações do Firebase e o acesso aos documentos depende das regras do Firestore. Todos os comandos e callbacks da Shopee ficam bloqueados.
+4. Para testar a integração, remova ESTOQUE_SOMENTE, configure os demais campos da tabela e implante novamente a prévia. O modo de login isolado é recusado em produção.
+
 ### Variáveis no servidor da Vercel
 
 | Variável | Valor esperado |

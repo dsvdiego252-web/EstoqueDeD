@@ -1,0 +1,8 @@
+.env*
+tests/
+docs/
+*.md
+*.rules
+*.pem
+*service-account*.json
+.git/

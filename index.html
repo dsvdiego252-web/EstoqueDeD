@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>D&D Personalizações — Controle de Estoque</title>
 <meta name="description" content="Controle de estoque, entradas, vendas e custos da D&D Personalizações.">
-
 <!-- PWA -->
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#0f0f0f">
@@ -617,23 +616,77 @@
     .toast { left: 16px; right: 16px; bottom: max(20px, calc(12px + env(safe-area-inset-bottom))); }
   }
 </style>
+<style>
+header .logo img{max-width:65px;object-fit:contain}
+#dd-ambiente{font-size:11px;letter-spacing:.5px}
+@media(max-width:700px){
+ header{position:static;padding:9px 12px;row-gap:2px}
+ .header-actions{gap:6px}
+ .summary{display:flex;overflow:auto;gap:8px;padding:12px 10px 2px}
+ .scard{flex:none;padding:10px 14px;min-width:108px}
+ .scard-value{font-size:22px}.scard-label{font-size:10px;letter-spacing:0;margin-bottom:2px}
+ .scard-sub{display:none}
+ .toast{pointer-events:none}
+}
+#tab-pendentes{max-width:1120px;margin:auto;line-height:1.45}
+#tab-pendentes [hidden],#entrada-volta[hidden],#dd-login[hidden]{display:none!important}
+#tab-pendentes h2{font:650 25px/1.4 var(--font-body);letter-spacing:-.7px}
+#tab-pendentes p,.sh-card small,.sh-bar{font-size:13px;color:#c2c2c2}
+.sh-line,.sh-buttons,.sh-inputs{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.sh-bar{margin:16px 0;border-block:1px solid #393939;padding:12px 0}
+#sh-info{color:var(--accent);margin-bottom:12px}
+.sh-note{margin-top:16px}
+.sh-alt,.sh-link{background:transparent;color:#eee;border:1px solid #555;border-radius:7px;padding:9px 14px;cursor:pointer}
+.sh-link{border:none;padding:4px;color:var(--accent);font-size:13px}
+.sh-alt:hover,.sh-link:hover{color:var(--accent);border-color:var(--accent)}
+#sh-count{display:inline-block;padding:0 7px;background:var(--accent);color:#181818;border-radius:12px;font-weight:700}
+.sh-card{border:1px solid #444;background:#222;border-radius:12px;margin-bottom:16px;overflow:hidden;overflow-wrap:anywhere}
+.sh-head,.sh-bottom{padding:16px 20px;background:#292929}.sh-head strong{color:#ffa581}
+.sh-ok,.sh-warn{padding:5px 10px;border-radius:6px;font-weight:600;font-size:13px;color:#91e6bd;background:#173b30}
+.sh-warn{color:#ffcb87;background:#473119}
+.sh-row,.sh-inputs{padding:14px 20px;border-top:1px solid #393939}
+.sh-row .sh-line>div{flex:1 1 220px}.sh-row small{display:block;margin-top:4px}
+.sh-row details{margin-top:8px}.sh-row summary{color:var(--accent);cursor:pointer;font-size:14px}
+.sh-inputs{justify-content:flex-start}.sh-row .sh-inputs{border:none;padding:10px 0;align-items:flex-end}
+.sh-inputs label,#dd-login label{font-size:12px;color:#ccc;display:flex;gap:5px;flex-direction:column;min-width:0}
+.sh-inputs label:first-child{flex:1 1 200px}.sh-inputs input,.sh-inputs select,#dd-login input{font:14px var(--font-body);color:#fff;background:#171717;border:1px solid #555;border-radius:6px;padding:10px;width:100%;min-height:41px}
+.sh-bottom strong{font-size:20px}.sh-bottom .btn{letter-spacing:0;min-height:42px}
+#tab-pendentes button:disabled{background:#393939;color:#bbb;cursor:not-allowed;transform:none}
+#entrada-volta{color:var(--accent);margin-bottom:16px;font-size:14px}
+#tab-entradas,#tab-pendentes{scroll-margin-top:110px}
+#dd-login{max-width:380px;width:90%;padding:22px;border:1px solid #444;background:#202020;border-radius:12px;display:grid;gap:16px}
+#dd-error{max-width:430px;padding:0 18px;font-size:14px;text-align:center;color:#ffd683}
+@media(min-width:1000px){.summary{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:700px){
+ .tabs-bar{padding:14px 10px 0}.tab-btn{padding:10px}.main{margin:0 10px;padding:16px 10px}
+ .sh-row,.sh-head,.sh-bottom,.sh-inputs{padding:12px}
+ .sh-buttons{gap:8px;width:100%}.sh-buttons button{flex:auto;font-size:13px;padding:10px 8px}
+ .sh-card .sh-line{gap:8px}.sh-row .sh-line>div{flex-basis:100%}
+ .sh-inputs label{flex:auto;max-width:100%}.sh-row .sh-inputs label{flex-basis:100%}
+ .sh-inputs label:first-child{flex:1 1 150px}
+ #tab-pendentes h2{font-size:21px}.sh-bottom strong{font-size:18px}
+}
+</style>
 </head>
 <body>
 
 <!-- LOADING OVERLAY -->
-<div id="loading-overlay" style="display:flex;position:fixed;inset:0;background:rgba(15,15,15,0.92);z-index:9999;align-items:center;justify-content:center;flex-direction:column;gap:16px;">
+<div id="loading-overlay" style="display:flex;position:fixed;inset:0;background:#111;z-index:9999;align-items:center;justify-content:center;flex-direction:column;gap:16px;">
   <img src="/icons/logo-header.png" alt="D&D Personalizações">
-  <div style="color:#e8c547;font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:3px;">CONECTANDO À NUVEM...</div>
-  <div style="width:48px;height:48px;border:4px solid #2e2e2e;border-top:4px solid #e8c547;border-radius:50%;animation:spin 0.8s linear infinite;"></div>
+  <div id="dd-error" role="status">Abrindo controle de estoque…</div>
+  <form id="dd-login" hidden>
+    <label>E-mail da conta do estoque<input required type="email" id="dd-email" autocomplete="username"></label>
+    <label>Senha do estoque<input required type="password" id="dd-pass" autocomplete="current-password"></label>
+    <button class="btn btn-primary">Entrar</button>
+  </form>
+  <button class="sh-link" id="dd-retry" onclick="location.reload()">Tentar novamente</button>
 </div>
-<style>@keyframes spin{to{transform:rotate(360deg)}}</style>
-
 <header>
   <div class="logo" style="display:flex;align-items:center;gap:12px;padding:6px 0;">
   <img src="/icons/logo-header.png" alt="D&D Personalizações">
     <span style="font-family:var(--font-display);font-size:20px;letter-spacing:2px;color:#b8972a;line-height:1.1;">D&D<br><span style="font-size:13px;letter-spacing:3px;color:#d4af37;">PERSONALIZAÇÕES</span></span>
   </div>
-  <div class="header-actions">
+  <div class="header-actions"><strong id="dd-ambiente" style="color:var(--accent)"></strong><button class="sh-link" id="dd-sair">Sair</button>
     <div class="header-date" id="hDate"></div>
     <button class="btn-backup install" id="btn-instalar" style="display:none;">📲 Instalar</button>
     <button class="btn-backup load" id="btn-importar">⬆ Carregar</button>
@@ -705,6 +758,7 @@
 
 <div class="tabs-bar">
   <button class="tab-btn active" data-tab="estoque">📦 Estoque</button>
+  <button class="tab-btn" data-tab="pendentes">Vendas pendentes <span id="sh-count">0</span></button>
   <button class="tab-btn" data-tab="pedido">🧾 Pedido de Compra</button>
   <button class="tab-btn" data-tab="entradas">⬆️ Entradas</button>
   <button class="tab-btn" data-tab="saidas">⬇️ Vendas</button>
@@ -718,6 +772,18 @@
 
 <div class="main">
 
+<section class="tab-content" id="tab-pendentes">
+  <div class="sh-line">
+    <div><h2>Vendas pendentes</h2><p>Apenas o aceite registra a venda e dá baixa nas peças.</p></div>
+    <div class="sh-buttons"><button class="btn sh-alt" data-sh="historico">Histórico de vendas →</button>
+    <button class="btn sh-alt" id="sh-sync" data-sh="sincronizar" hidden>Sincronizar</button>
+    <button class="btn btn-primary" id="sh-connect" data-sh="conectar" hidden>Conectar Shopee</button></div>
+  </div>
+  <div class="sh-line sh-bar"><span id="sh-state">Consultando a Shopee…</span><button class="sh-link" data-sh="renovar" hidden id="sh-renew">Reconectar loja</button></div>
+  <div id="sh-info" role="status"></div>
+  <div id="sh-lista"></div>
+  <p class="sh-note">Pedidos novos desde a conexão. O preço considera o desconto do item. Taxas e lucro são estimativas pela regra do sistema. Confira cupons e repasses na Shopee.</p>
+</section>
   <!-- ABA ESTOQUE -->
   <div class="tab-content active" id="tab-estoque">
     <div class="section-title">Posição Atual do Estoque</div>
@@ -820,7 +886,7 @@
   </div>
 
   <!-- ABA ENTRADAS -->
-  <div class="tab-content" id="tab-entradas">
+  <div class="tab-content" id="tab-entradas"><div id="entrada-volta" hidden>Pedido #<span id="ent-numero"></span> · Confira quantidade, custo e fornecedor. <button class="sh-link" id="sair-entrada">Voltar às pendentes</button></div>
     <div class="section-title">Registrar Entrada de Camisas</div>
     <div class="form-grid">
       <div class="form-group">
@@ -1649,7 +1715,7 @@
 
 // ── FIREBASE CONFIG ───────────────────────────────────────
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getFirestore, doc, setDoc, getDoc, onSnapshot, enableIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCkPvUZZtC0xNGes5k6PCX5wAqXkDRsdDs",
@@ -1662,11 +1728,8 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const db  = getFirestore(app);
-const DOC_REF = doc(db, "estoque", "dados");
-
-// permite abrir o app e ver os últimos dados mesmo sem internet
-enableIndexedDbPersistence(db).catch(() => {});
-
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import { criarFila } from './pendentes.js';
 // ── PWA: SERVICE WORKER + INSTALAÇÃO ──────────────────────
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
@@ -1711,60 +1774,90 @@ let filtroSoEstoque = false; // esconde produtos sem nenhuma peça em estoque na
 let filtroSemEstoque = false; // mostra só produtos com algum tamanho zerado/negativo na aba Estoque
 let simulacaoCompra = []; // {modelo,cor,tamanho,qtd,custo} — simulação de compra pra repor peças sem estoque (não é salvo)
 
-// ── SALVAR NA NUVEM ───────────────────────────────────────
-async function salvar() {
-  try {
-    await setDoc(DOC_REF, { entradas, saidas, custos, investimentos, ajustes, aportesCarteira, despesasCarteira, pedidoCompra, atualizado: new Date().toISOString() });
-  } catch(e) {
-    console.error("Erro ao salvar:", e);
-    showToast("⚠️ Erro ao salvar na nuvem.", true);
-  }
+let revisao=0, filaShopee, gravacoes=0;
+const porId=id=>document.getElementById(id);
+function configurarFila(){
+  filaShopee=criarFila({api:chamar,estoque:()=>({entradas,saidas,ajustes,custos,revisao}),
+    fmt,fmtData,esc,hoje,custo:custoMedioPonderado,fornecedor:fornecedorDoProduto,toast:showToast});
+  if(location.hash==='#pendentes')document.querySelector('[data-tab="pendentes"]').click();
+  filaShopee.iniciar();
 }
-
-// ── CARREGAR E ESCUTAR MUDANÇAS EM TEMPO REAL ─────────────
-function iniciarSync() {
-  document.getElementById('loading-overlay').style.display = 'flex';
-  onSnapshot(DOC_REF, (snap) => {
-    if (snap.exists()) {
-      const d = snap.data();
-      entradas = d.entradas || [];
-      saidas   = d.saidas   || [];
-      custos   = d.custos   || {"dtf":0,"embalagem":0,"outros":0,"outrosDesc":"","outros2":0,"outros2Desc":""};
-      investimentos = d.investimentos || [];
-      ajustes  = d.ajustes  || [];
-      aportesCarteira = d.aportesCarteira || [];
-      despesasCarteira = d.despesasCarteira || [];
-      pedidoCompra = d.pedidoCompra || [];
+const auth=getAuth(app);
+let DOC_REF;
+async function chamar(acao,form={}){
+  if(!auth.currentUser)throw new Error('Entre novamente para consultar a loja.');
+  if(acao==='aceitar'&&gravacoes)throw new Error('Aguarde a gravação da entrada.');
+  const token=await auth.currentUser.getIdToken();
+  const resp=await fetch('/api/shopee?action='+acao,{method:'POST',cache:'no-store',
+    headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(form)});
+  const data=await resp.json();
+  if(!resp.ok)throw new Error(data.erro||'Não foi possível consultar a integração.');
+  return data;
+}
+async function salvar(){
+  if(!_carregado||!auth.currentUser)return false;
+  const proxima=++revisao;
+  gravacoes++;
+  try{
+    // A regra do Firestore rejeita revisões desatualizadas inclusive na reconexão.
+    await setDoc(DOC_REF,{entradas,saidas,custos,investimentos,ajustes,aportesCarteira,despesasCarteira,pedidoCompra,
+      atualizado:new Date().toISOString(),revisao:proxima},{merge:true});
+    return true;
+  }catch{
+    alert('Gravação recusada. O estoque pode ter mudado em outro aparelho. Recarregue e confira o histórico antes de repetir.');
+    return false;
+  }finally{gravacoes--}
+}
+async function iniciarSync(){
+  const erro=porId('dd-error'),login=porId('dd-login');
+  try{
+    const r=await fetch('/api/shopee?action=config',{cache:'no-store'});
+    const conf=await r.json();
+    if(!r.ok||!['sandbox','live'].includes(conf.modo)){
+      erro.textContent='Versão em preparação. Configure a integração no servidor antes de entrar.';
+      return;
     }
-    if (!_carregado) {
-      _carregado = true;
-      document.getElementById('loading-overlay').style.display = 'none';
-      renderAll();
-      renderCustos();
-    } else {
-      renderAll();
+  }catch{erro.textContent='Não foi possível acessar o servidor do estoque. Confira sua conexão.';return}
+  const sair=async()=>{await signOut(auth);location.reload()};
+  porId('dd-sair').onclick=sair;
+  login.onsubmit=async e=>{
+    e.preventDefault();
+    try{await signInWithEmailAndPassword(auth,porId('dd-email').value.trim(),porId('dd-pass').value)}
+    catch{erro.textContent='Falha no acesso. Confira os dados da conta do estoque.'}
+    finally{porId('dd-pass').value=''}
+  };
+  onAuthStateChanged(auth,async usuario=>{
+    if(!usuario){
+      if(_carregado){location.reload();return}
+      login.hidden=false;erro.textContent='Entre com sua conta do estoque D&D.';return;
     }
-  }, (err) => {
-    console.error("Erro sync:", err);
-    document.getElementById('loading-overlay').style.display = 'none';
-    showToast("⚠️ Erro ao conectar com a nuvem.", true);
-    // fallback localStorage
-    entradas = JSON.parse(localStorage.getItem('est_entradas') || '[]');
-    saidas   = JSON.parse(localStorage.getItem('est_saidas')   || '[]');
-    custos   = JSON.parse(localStorage.getItem('est_custos')   || '{"dtf":0,"embalagem":0,"outros":0,"outrosDesc":"","outros2":0,"outros2Desc":""}');
-    investimentos = JSON.parse(localStorage.getItem('est_investimentos') || '[]');
-    ajustes  = JSON.parse(localStorage.getItem('est_ajustes')  || '[]');
-    aportesCarteira = JSON.parse(localStorage.getItem('est_aportes') || '[]');
-    despesasCarteira = JSON.parse(localStorage.getItem('est_despesas') || '[]');
-    pedidoCompra = JSON.parse(localStorage.getItem('est_pedido') || '[]');
-    renderAll();
-    renderCustos();
+    login.hidden=true;
+    try{
+      const {modo}=await chamar('painel');
+      if(!['sandbox','live'].includes(modo))throw new Error('Ambiente desconhecido.');
+      DOC_REF=doc(db,'estoque',modo==='live'?'dados':'testeShopee');
+      porId('dd-ambiente').textContent=modo==='sandbox'?'TESTE · ESTOQUE SEPARADO':'';
+      onSnapshot(DOC_REF,snap=>{
+        const d=snap.data()||{};
+        revisao=d.revisao||0;
+        entradas=d.entradas||[];saidas=d.saidas||[];custos=d.custos||{dtf:0,embalagem:0,outros:0,outros2:0};
+        investimentos=d.investimentos||[];ajustes=d.ajustes||[];aportesCarteira=d.aportesCarteira||[];
+        despesasCarteira=d.despesasCarteira||[];pedidoCompra=d.pedidoCompra||[];
+        const primeira=!_carregado;
+        _carregado=true;
+        porId('loading-overlay').style.display='none';
+        renderAll();
+        if(primeira){renderCustos();configurarFila()}
+      },()=>{
+        _carregado=false;
+        porId('loading-overlay').style.display='flex';erro.textContent='Acesso ao estoque indisponível. Confira as regras do Firestore.';login.hidden=false;
+      });
+    }catch(e){
+      erro.textContent=e.message||'Servidor indisponível.';
+      login.hidden=false;
+    }
   });
 }
-
-
-// (estado e salvar gerenciados pelo Firebase acima)
-
 // ── UTILS ────────────────────────────────────────────────
 function fmt(n) { return 'R$ ' + Number(n||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
 function hoje() { return new Date().toISOString().split('T')[0]; }
@@ -2256,6 +2349,7 @@ function calcCarteiraSaldo() {
   const totalDespesas = despesasCarteira.reduce((a,d)=>a+Number(d.valor||0),0);
   // venda devolvida não conta: o dinheiro voltou pro cliente
   const totalRecebidoVendas = saidas.filter(s => !s.devolucao).reduce((a,s) => {
+    if(Number.isFinite(s.receitaCanal)) return a+s.receitaCanal*s.qtd;
     const custoCamisa = custoMedioPonderado(s.modelo, s.cor, s.tamanho);
     const custosExtras = (custos.dtf||0) + (custos.outros||0) + (custos.embalagem||0)/s.qtd;
     return a + (custoCamisa + (s.lucroLiq||0) + custosExtras) * s.qtd;
@@ -2588,7 +2682,7 @@ function renderRelatorio() {
       // composição do custo (por peça) — a mesma conta usada no lucro líquido; a embalagem é
       // uma só por venda, ratea entre as peças da mesma venda
       const custoCamisa  = custoMedioPonderado(m.modelo, m.cor, m.tamanho);
-      const custosExtras = (custos.dtf||0) + (custos.outros||0) + (custos.outros2||0) + (custos.embalagem||0)/m.qtd;
+      const custosExtras = (custos.dtf||0) + (custos.outros||0) + (custos.outros2||0) + (custos.embalagem||0)/(m.unidadesPedido||m.qtd);
       const infoTaxa = infoTaxaCanal(m.canal);
       const taxaCanal = receita * infoTaxa.pct + infoTaxa.fixa;
       const custoTotal = (custoCamisa + custosExtras + taxaCanal) * m.qtd;
@@ -3178,7 +3272,7 @@ function atualizarDisponivel() {
 }
 
 // ── ADD ENTRADA ───────────────────────────────────────────
-document.getElementById('btn-add-entrada').addEventListener('click',()=>{
+document.getElementById('btn-add-entrada').addEventListener('click',async()=>{
   const modelo      = document.getElementById('ent-modelo').value.trim();
   const cor         = document.getElementById('ent-cor').value.trim();
   const tamanho     = document.getElementById('ent-tamanho').value;
@@ -3194,7 +3288,10 @@ document.getElementById('btn-add-entrada').addEventListener('click',()=>{
     return;
   }
   entradas.push({modelo,cor,tamanho,fornecedor,qtd,custo,frete,carteira,data,obs,criadoEm:new Date().toISOString(),seq:proximoSeq()});
-  salvar();
+  const btnEntrada=document.getElementById('btn-add-entrada');
+  btnEntrada.disabled=true;
+  const gravada=await salvar();btnEntrada.disabled=false;
+  if(!gravada)return;
   renderAll();
   document.getElementById('ent-modelo').value='';
   document.getElementById('ent-cor').value='';
@@ -3206,6 +3303,8 @@ document.getElementById('btn-add-entrada').addEventListener('click',()=>{
   document.getElementById('ent-obs').value='';
   document.getElementById('ent-carteira').checked=false;
   document.getElementById('ent-data').value=hoje();
+  filaShopee?.retornar();
+  showToast('Entrada registrada.');
 });
 
 // ── ADD INVESTIMENTO ──────────────────────────────────────
@@ -3438,6 +3537,7 @@ window.delInvestimento = function(i) {
   investimentos.splice(i,1); salvar(); renderAll();
 };
 window.delSaida = function(i) {
+  if(saidas[i]?.origemPedido){alert('Venda Shopee vinculada. Registre a devolução para preservar o histórico.');return}
   if(!confirm('Remover esta venda?')) return;
   saidas.splice(i,1); salvar(); renderAll();
 };
@@ -3518,7 +3618,14 @@ document.getElementById('btn-salvar-edit').addEventListener('click', ()=>{
   const receitaLiq   = preco - desconto;
   const infoTaxaEdit = infoTaxaCanal(canal);
   const taxa = receitaLiq * infoTaxaEdit.pct, taxaFixa = infoTaxaEdit.fixa;
-  const lucroLiq = receitaLiq - custoCamisa - custosExtras - taxa - taxaFixa;
+  const original=saidas[idx];
+  if(original?.origemPedido&&(original.qtd!==qtd||canal!=='Shopee'||chaveEditada(original)!==pecaKey)){
+    alert('Peça, canal e quantidade pertencem ao pedido Shopee. Confira a devolução ou o ajuste.');return;
+  }
+  function chaveEditada(s){return [s.modelo,s.cor,s.tamanho].join('||')}
+  const rateio=original?.unidadesPedido?(custos.embalagem||0)*(1/qtd-1/original.unidadesPedido):0;
+  const lucroLiq=receitaLiq-custoCamisa-custosExtras+rateio-taxa-taxaFixa;
+  if(original?.origemPedido) original.receitaCanal=receitaLiq-taxa-taxaFixa;
 
   // mantém campos que o formulário não edita (criadoEm, seq, devolucao)
   saidas[idx] = {...saidas[idx], modelo,cor,tamanho,estampa,canal,qtd,preco,desconto,cliente,estado,lucroLiq,data,obs};
@@ -3638,6 +3745,7 @@ document.getElementById('rel-data-fim').addEventListener('change', function() {
 
 // ── RENDER ALL ────────────────────────────────────────────
 function renderAll() {
+  filaShopee?.render();
   atualizarFiltrosEstoque();
   renderEstoque(document.getElementById('busca-estoque').value);
   renderEntradas();

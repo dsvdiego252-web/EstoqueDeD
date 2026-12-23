@@ -1,0 +1,20 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function operador() {
+      return request.auth != null && request.auth.uid == 'SUBSTITUA_PELO_UID_DO_ESTOQUE';
+    }
+    match /estoque/{docId} {
+      function autorizado() { return operador() && docId in ['dados','testeShopee']; }
+      allow get: if autorizado();
+      allow create: if autorizado() && request.resource.data.revisao == 1;
+      allow update: if autorizado()
+         && request.resource.data.revisao is int
+         && request.resource.data.revisao == resource.data.get('revisao', 0) + 1;
+    }
+    // O servidor usa Admin SDK. Tokens, vínculos e fila nunca são públicos.
+    match /integracoes/{resto=**} {
+      allow read, write: if false;
+    }
+  }
+}

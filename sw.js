@@ -1,7 +1,9 @@
-const CACHE_NAME = 'dd-estoque-v2';
+const CACHE_NAME = 'dd-estoque-v3-shopee';
 const APP_SHELL = [
   '/',
   '/index.html',
+  '/lib/pedidos.js',
+  '/pendentes.js',
   '/manifest.json',
   '/icons/icon-192.png',
   '/icons/icon-maskable-512.png',
@@ -33,7 +35,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
   // Deixa Firebase/Firestore sempre ir direto pra rede (dados em tempo real).
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
 
   // Página HTML: sempre tenta buscar a versão mais nova primeiro.
   // Só usa o cache se estiver offline — evita ficar preso numa versão antiga.
